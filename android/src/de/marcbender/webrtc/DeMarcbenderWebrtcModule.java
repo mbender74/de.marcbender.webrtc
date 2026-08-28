@@ -56,11 +56,27 @@ public class DeMarcbenderWebrtcModule extends KrollModule
 		return webRTCModule;
 	}
 
+	// Returns the active PeerConnectionClient or null if there is no active call.
+	private static PeerConnectionClient getActivePeerConnectionClient()
+	{
+	  ViewProxy proxy = ViewProxy.getInstance();
+	  if (proxy == null || ViewProxy.getCallActivity() == null) {
+	    Log.w(LCAT, "No active WebRTC view/call");
+	    return null;
+	  }
+	  return ViewProxy.getCallActivity().getPeerConnectionClient();
+	}
+
 	@Kroll.method
 	public void startWebRTC(KrollDict options)
 	{
 	  connectionID = options.getString("userID");
 	  fromConnectionID = options.getString("fromUserID");
+
+	  if (ViewProxy.getInstance() == null) {
+	    Log.e(LCAT, "startWebRTC called before the WebRTC view was created");
+	    return;
+	  }
 
 	  ViewProxy.getInstance().startWebRTC(options.getString("userID"),options.getString("fromUserID"),TiConvert.toBoolean(options.get("callInitiator"),false));
 	  this.fireEvent("open",null);
@@ -68,7 +84,10 @@ public class DeMarcbenderWebrtcModule extends KrollModule
 	@Kroll.method
 	public void stopWebRTC(KrollDict options)
 	{
-	  ViewProxy.getInstance().getCallActivity().onChannelClose();
+	  if (ViewProxy.getInstance() == null || ViewProxy.getCallActivity() == null) {
+	    return;
+	  }
+	  ViewProxy.getCallActivity().onChannelClose();
 	  //this.fireEvent("closed",null);
 	}
 
@@ -77,31 +96,47 @@ public class DeMarcbenderWebrtcModule extends KrollModule
 	@Kroll.method
 	public void switchCamera()
 	{
-	  ViewProxy.getInstance().getCallActivity().getPeerConnectionClient().switchCamera();
+	  PeerConnectionClient client = getActivePeerConnectionClient();
+	  if (client != null) {
+	    client.switchCamera();
+	  }
 	}
 
 	@Kroll.method
 	public void switchAudio(KrollDict options)
 	{
-	  ViewProxy.getInstance().getCallActivity().getPeerConnectionClient().setRemoteAudioEnabled(TiConvert.toBoolean(options.get("state"),false));
+	  PeerConnectionClient client = getActivePeerConnectionClient();
+	  if (client != null) {
+	    client.setRemoteAudioEnabled(TiConvert.toBoolean(options.get("state"),false));
+	  }
 	}
 
 	@Kroll.method
 	public void switchVideo(KrollDict options)
 	{
-	  ViewProxy.getInstance().getCallActivity().getPeerConnectionClient().setVideoLocalEnabled(TiConvert.toBoolean(options.get("state"),false));
+	  PeerConnectionClient client = getActivePeerConnectionClient();
+	  if (client != null) {
+	    client.setVideoLocalEnabled(TiConvert.toBoolean(options.get("state"),false));
+	  }
 	}
 
 
 	@Kroll.method
 	public void switchMicrophone(KrollDict options)
 	{
-	  ViewProxy.getInstance().getCallActivity().getPeerConnectionClient().setAudioEnabled(TiConvert.toBoolean(options.get("state"),false));
+	  PeerConnectionClient client = getActivePeerConnectionClient();
+	  if (client != null) {
+	    client.setAudioEnabled(TiConvert.toBoolean(options.get("state"),false));
+	  }
 	}
 
     @Kroll.method
     public void createOffer(KrollDict options)
 	{
+	  if (ViewProxy.getInstance() == null) {
+	    Log.e(LCAT, "createOffer called before the WebRTC view was created");
+	    return;
+	  }
 	  ViewProxy.getInstance().createOffer(options.getString("userID"));
     }
 

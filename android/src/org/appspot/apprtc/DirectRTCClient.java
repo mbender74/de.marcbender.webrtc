@@ -113,9 +113,9 @@ public class DirectRTCClient implements AppRTCClient, TCPChannelClient.TCPChanne
 
 
   private void initIceServer() {
-      iceServers.add(PeerConnection.IceServer.builder("stun:stun.1.google.com:19302").createIceServer());
-      iceServers.add(PeerConnection.IceServer.builder("stun:stun1.1.google.com:19302").createIceServer());
-      iceServers.add(PeerConnection.IceServer.builder("stun:stun2.1.google.com:19302").createIceServer());
+      iceServers.add(PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer());
+      iceServers.add(PeerConnection.IceServer.builder("stun:stun1.l.google.com:19302").createIceServer());
+      iceServers.add(PeerConnection.IceServer.builder("stun:stun2.l.google.com:19302").createIceServer());
   }
 
 
@@ -355,10 +355,13 @@ public class DirectRTCClient implements AppRTCClient, TCPChannelClient.TCPChanne
       @Override
       public void run() {
 
+        String myUserID = ViewProxy.getInstance().getMyUserID();
+        String fromUserID = ViewProxy.getInstance().getFromUserID();
+
         KrollDict data = new KrollDict();
         data.put("data", message.toString());
-        data.put("socketId", moduleProxy.getInstance().getMyUserID().toString());
-        data.put("fromUserId", moduleProxy.getInstance().getFromUserID().toString());
+        data.put("socketId", myUserID != null ? myUserID : "");
+        data.put("fromUserId", fromUserID != null ? fromUserID : "");
 
 
         Log.e(TAG, "********* sendMessage: "+data.toString());
