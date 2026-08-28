@@ -374,6 +374,7 @@ public class CallActivity extends FrameLayout implements AppRTCClient.SignalingE
     // hudFragmentView.add(hudFragment);
 
     iceConnected = false;
+    isError = false;
     signalingParameters = null;
 
     // Create UI controls.
@@ -398,6 +399,7 @@ public class CallActivity extends FrameLayout implements AppRTCClient.SignalingE
     });
 
     fullscreenRenderer.setOnClickListener(listener);
+    remoteSinks.clear();
     remoteSinks.add(remoteProxyRenderer);
 
     boolean callInitiator = TiConvert.toBoolean(this.callProperties.get("CALL_INITIATOR"), false);
@@ -1117,9 +1119,8 @@ Log.e(TAG, "###################################  onStop()");
     ViewProxy.getInstance().getActivity().runOnUiThread(new Runnable() {
       @Override
       public void run() {
-        ViewProxy.getWebRTCModule().fireEvent("closed",null);
-
         logAndToast("Remote end hung up; dropping PeerConnection");
+        // disconnect() fires the "closed" event.
         disconnect();
       }
     });
@@ -1197,17 +1198,14 @@ Log.e(TAG, "###################################  onStop()");
 
   @Override
   public void onIceCandidate(final IceCandidate candidate) {
-                        Log.d(TAG, "\n\n\n ++++++++++++++++++ onIceCandidate: ");
-
-    // ViewProxy.getInstance().getActivity().runOnUiThread(new Runnable() {
-    //   @Override
-    //   public void run() {
-    //     if (appRtcClient != null) {
-    //       peerConnectionClient.getPeerConnection().addIceCandidate(candidate);
-    //       appRtcClient.sendLocalIceCandidate(candidate);
-    //     }
-    //   }
-    // });
+    ViewProxy.getInstance().getActivity().runOnUiThread(new Runnable() {
+      @Override
+      public void run() {
+        if (appRtcClient != null) {
+          appRtcClient.sendLocalIceCandidate(candidate);
+        }
+      }
+    });
   }
 
   @Override

@@ -1,140 +1,177 @@
-# Axway Titanium iOS Project
+# de.marcbender.webrtc — Titanium WebRTC module
 
-This is a skeleton Titanium iOS module project. Modules can be used to extend 
-the functionality of Titanium by providing additional native code that is compiled 
-into your application at build time and can expose certain APIs into JavaScript.
+A native WebRTC module for [Titanium SDK](https://titaniumsdk.com/) apps that enables
+peer-to-peer audio/video calls on **iOS** and **Android**.
 
-## Naming
+The module handles the peer connection, camera/microphone capture and video rendering
+natively. Signaling is left to your app: the module hands you the SDP offer/answer and
+ICE candidates as events, and you deliver the remote peer's data back through module
+methods. That means you can use any transport you like (WebSocket, socket.io, push,
+or even manual copy/paste as the demo app does).
 
-Choose a unique module id for your module. We usually stick to a naming convention 
-like `ti.map` or `titanium-map` to make it more easy to find Titanium modules in the wild.
+- iOS: based on the Google WebRTC framework (`ti.webrtc.podspec`)
+- Android: based on the AppRTC demo, ships `libjingle_peerconnection_so` for
+  `arm64-v8a`, `armeabi-v7a`, `x86` and `x86_64`
 
+A demo video is included in [`webrtcdemo.mov`](./webrtcdemo.mov), and a full working
+example app in [`testapp/`](./testapp) (see `testapp/Resources/app.js`).
 
-## Components
+## Installation
 
-Components that are exposed by your module must follow a special naming convention.
-A component (widget, proxy, etc) must be named with the pattern:
+Add the module to your `tiapp.xml`:
 
-```
-Ti<ModuleName><ComponentName>Proxy
-```
-
-For example, if you component was called Foo, your proxy would be named:
-
-```
-TiMyfirstFooProxy
-```
-
-For view proxies or widgets, you must create both a view proxy and a view implementation.
-If you widget was named proxy, you would create the following files:
-
-```
-TiMyfirstFooProxy.h
-TiMyfirstFooProxy.m
-TiMyfirstFoo.h
-TiMyfirstFoo.m
-```
-
-The view implementation is named the same except it does contain the suffix `Proxy`.
-
-View implementations extend the Titanium base class `TiUIView`. View Proxies extend the
-Titanium base class `TiUIViewProxy` or `TiUIWidgetProxy`.
-
-For proxies that are simply native objects that can be returned to JavaScript, you can
-simply extend `TiProxy` and no view implementation is required.
-
-## Get started
-
-1. Edit manifest with the appropriate details about your module.
-2. Edit LICENSE to add your license details.
-3. Place any assets (such as PNG files) that are required in the assets folder.
-4. Edit the titanium.xcconfig and make sure you're building for the right Titanium version.
-5. Code and build.
-
-## Build time configuration
-
-You can edit the file `module.xcconfig` to include any build time settings that should be
-set during application compilation that your module requires. This file will automatically get imported 
-in the main application project.
-
-For more information about this file, please see the [Apple documentation](https://developer.apple.com/library/content/featuredarticles/XcodeConcepts/Concept-Build_Settings.html).
-
-# Documentation
-
-You should provide at least minimal documentation for your module in `documentation` folder using the 
-Markdown syntax.
-
-For more information on the Markdown syntax, refer to [this documentation](https://github.com/adam-p/markdown-here/wiki/Markdown-Cheatsheet).
-
-## Examples
-
-The `example` directory contains a skeleton application test harness that can be
-used for testing and providing an example of usage to the users of your module.
-
-## Install
-
-1. Run `appc run -p ios --build-only` which creates your distribution package
-2. Switch to `~/Library/Application Support/Titanium`
-3. Copy this zip file into the folder of your Titanium SDK or copy it to your local project
-
-## Register the module
-
-Register your module with your application by editing `tiapp.xml` and adding your module.
-Example:
-
-```
+```xml
 <modules>
-  <module version="0.1">__MODULE_ID__</module>
+  <module platform="iphone">de.marcbender.webrtc</module>
+  <module platform="android">de.marcbender.webrtc</module>
 </modules>
 ```
 
-When you run your project, the compiler will know automatically compile in your module
-dependencies and copy appropriate image assets into the application.
+### Android permissions
 
-## Using the module
+Declare the required permissions in your app's `tiapp.xml` (inside the
+`<android><manifest>` section) and request the dangerous ones at runtime before
+starting a call:
 
-To use your module in code, you will need to require it.
-
-For example,
+```xml
+<uses-permission android:name="android.permission.CAMERA" />
+<uses-permission android:name="android.permission.RECORD_AUDIO" />
+<uses-permission android:name="android.permission.INTERNET" />
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+<uses-permission android:name="android.permission.BLUETOOTH" />
+```
 
 ```js
-var myModule = require('__MODULE_ID__');
-myModule.foo();
+Ti.Android.requestPermissions([
+  'android.permission.CAMERA',
+  'android.permission.RECORD_AUDIO',
+  'android.permission.MODIFY_AUDIO_SETTINGS'
+], function (e) {
+  if (e.success) { /* open the call window */ }
+});
 ```
 
-## Pure JavaScript modules
+### iOS permissions
 
-You can write a pure JavaScript "natively compiled" module. This is nice if you
-want to distribute a JavaScript module pre-compiled.
+Add `NSCameraUsageDescription` and `NSMicrophoneUsageDescription` to the `<plist>`
+section of your `tiapp.xml` and request camera/microphone permissions via
+`Ti.Media.requestCameraPermissions` / `Ti.Media.requestAudioRecorderPermissions`.
 
-To create a module, create a file named __MODULE_ID__.js under the assets folder.
-This file must be in the CommonJS format. For example:
+## Usage
 
 ```js
-exports.echo = (content) => {
-  return content;
-};
+var webrtc = require('de.marcbender.webrtc');
+
+// The call view renders the remote video fullscreen with the local video
+// as picture-in-picture. Tap the PiP view to swap the feeds (Android).
+var callView; // add this to a window
+if (Ti.Platform.osname === 'android') {
+  callView = webrtc.createView({ width: Ti.UI.FILL, height: Ti.UI.FILL });
+} else {
+  callView = webrtc.createWebRTC({ width: Ti.UI.FILL, height: Ti.UI.FILL });
+}
 ```
 
-Any functions and properties that are exported will be made available as part of your
-module. All other code inside your JavaScript will be private to your module.
+### Starting and stopping a call
 
-For pure JavaScript module, you don't need to modify any of the Objective-C module code. You
-can leave it as-is and build.
+```js
+webrtc.startWebRTC({
+  userID: 'myUserId',        // your own id, echoed back as "socketId" in events
+  fromUserID: 'remoteUser',  // optional: id of the peer you are talking to
+  callInitiator: false       // true: create the offer automatically on connect
+});
 
-## Testing
-
-Run the `appc` CLI to test your module or test from within Xcode.
-To test with the script, execute:
-
-```
-appc run --project-dir <your-module-directory>
+// ... later
+webrtc.stopWebRTC({ userID: 'myUserId' });
 ```
 
-This will execute the app.js in the example folder as a Titanium application.
+On iOS the view is presented with `webrtc.open({ animated: true, userID: myUserID, asView: true })`
+(see the demo app for the exact open/close sequence).
 
-## Distribution
+### Signaling flow
 
-You can either open source your module or distribute your module via the [Appcelerator Marketplace](https://marketplace.appcelerator.com).
+Caller:
 
-Cheers!
+1. `startWebRTC({...})`, then `createOffer({ userID })`
+2. Receive the `offer` event → send `e.data` to the remote peer over your transport
+3. When the remote answer arrives → `setRemoteAnswer({ userID, data })`
+
+Callee:
+
+1. `startWebRTC({...})`
+2. When the remote offer arrives → `setRemoteOffer({ userID, data })`
+   (the module creates the answer automatically)
+3. Receive the `answer` event → send `e.data` back to the caller
+
+Both sides:
+
+- Receive `icecandidate` events → send `e.data` to the other peer
+- When a remote candidate arrives → `setICECandidate({ userID, data })`
+
+Once ICE completes, the `dialSuccess` event fires and media flows.
+
+## API
+
+### Methods
+
+| Method | Arguments | Description |
+| --- | --- | --- |
+| `startWebRTC(opts)` | `userID`, `fromUserID` (optional), `callInitiator` (bool) | Initializes the peer connection and starts local capture. Fires `open`. |
+| `stopWebRTC(opts)` | `userID` | Hangs up, releases camera/renderers. Fires `closed`. |
+| `createOffer(opts)` | `userID` | Creates the SDP offer; result arrives via the `offer` event. |
+| `setRemoteOffer(opts)` | `userID`, `data` (offer payload) | Applies the remote offer and creates an answer; result arrives via the `answer` event. |
+| `setRemoteAnswer(opts)` | `userID`, `data` (answer payload) | Applies the remote answer. |
+| `setICECandidate(opts)` | `userID`, `data` (candidate payload) | Adds a remote ICE candidate. |
+| `switchCamera()` | – | Toggles front/back camera. |
+| `switchMicrophone(opts)` | `state` (bool) | Enables/disables the local microphone. |
+| `switchAudio(opts)` | `state` (bool) | Enables/disables the remote audio (speaker mute). |
+| `switchVideo(opts)` | `state` (bool) | Enables/disables the local video track. |
+| `createDataChannel(opts)` (iOS) | `userID` | Creates a data channel. On Android a data channel is created automatically. |
+
+### Events
+
+| Event | Payload | Description |
+| --- | --- | --- |
+| `open` | – | `startWebRTC` was called. |
+| `offer` | `data` (JSON string `{sdp, type}`), `socketId`, `fromUserId` | Local offer is ready — relay it to the remote peer. |
+| `answer` | `data` (JSON string `{sdp, type}`), `socketId`, `fromUserId` | Local answer is ready — relay it to the remote peer. |
+| `icecandidate` | `data` (JSON string `{id, label, candidate}`), `socketId`, `fromUserId` | A local ICE candidate was gathered — relay it to the remote peer. |
+| `dialSuccess` | – | The peer connection is established (DTLS connected). |
+| `closed` | – | The call/channel was closed. |
+
+The `data` payloads are portable between platforms: an offer created on iOS can be fed
+to `setRemoteOffer` on Android and vice versa.
+
+### ICE servers
+
+Google's public STUN servers (`stun.l.google.com:19302`, `stun1.l.google.com:19302`,
+`stun2.l.google.com:19302`) are configured by default. For connections across
+restrictive NATs you will typically also need a TURN server (not yet configurable
+from JavaScript — see `DirectRTCClient.initIceServer()` on Android and the iOS module
+sources if you need to add one).
+
+## Building the module
+
+### Android
+
+```bash
+cd android
+ti build -p android --build-only
+```
+
+The packaged module zip ends up in `android/dist/`.
+
+### iOS
+
+```bash
+cd ios
+ti build -p ios --build-only
+```
+
+The packaged module zip ends up in `ios/dist/`.
+
+## License
+
+See the platform folders for third-party licenses (the Android sources are derived
+from the WebRTC project's AppRTC demo, BSD-style license).

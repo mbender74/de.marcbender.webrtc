@@ -11,7 +11,7 @@ license: Specify your license
 copyright: Copyright (c) 2022 by Your Company
 
 # these should not be edited
-name: de.marcbender.werbrtc
+name: de.marcbender.webrtc
 moduleid: de.marcbender.webrtc
 guid: 60f0509f-08e2-4f6a-b531-ddac60b382f8
 platform: android

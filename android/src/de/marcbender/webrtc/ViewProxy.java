@@ -908,7 +908,7 @@ public class ViewProxy extends TiViewProxy
 
   public void createOffer(String userId)
   {
-    if (callActivityView.getPeerConnectionClient() != null){
+    if (callActivityView != null && callActivityView.getPeerConnectionClient() != null){
         callActivityView.logAndToast("Creating OFFER...");
 
         Log.e(TAG, "Creating Offer: "+ userId);
@@ -922,6 +922,11 @@ public class ViewProxy extends TiViewProxy
   public void setRemoteOffer(String userId, String description)
     throws JSONException {
           Log.e(TAG, "setRemoteOffer: "+ userId);
+
+          if (callActivityView == null || callActivityView.getPeerConnectionClient() == null) {
+            Log.e(TAG, "setRemoteOffer called without an active peer connection");
+            return;
+          }
 
           JSONObject descriptionJSON = new JSONObject(description);
           String sdpString = null;
@@ -937,6 +942,11 @@ public class ViewProxy extends TiViewProxy
   public void setRemoteAnswer(String userId, String description)
     throws JSONException {
 
+          if (callActivityView == null || callActivityView.getPeerConnectionClient() == null) {
+            Log.e(TAG, "setRemoteAnswer called without an active peer connection");
+            return;
+          }
+
           JSONObject descriptionJSON = new JSONObject(description);
           String sdpString = null;
           sdpString = descriptionJSON.get("sdp").toString();
@@ -950,9 +960,12 @@ public class ViewProxy extends TiViewProxy
     throws JSONException {
       Log.e(TAG, "setICECandidate: "+ userId);
 
+          if (callActivityView == null || callActivityView.getPeerConnectionClient() == null) {
+            Log.e(TAG, "setICECandidate called without an active peer connection");
+            return;
+          }
+
           JSONObject descriptionJSON = new JSONObject(description);
-          String sdpString = null;
-          sdpString = descriptionJSON.get("sdp").toString();
 
           IceCandidate candidate = new IceCandidate(descriptionJSON.get("id").toString(),descriptionJSON.getInt("label"), descriptionJSON.get("candidate").toString());
 
